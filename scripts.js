@@ -5,6 +5,7 @@ const winningMessage = document.querySelector("[data-winning-message]");
 const winningMessageTextElement = document.querySelector(
   "[data-winning-message-text]",
 );
+const restartButton = document.querySelector("[data-restart-button]");
 
 let isCircleTurn;
 
@@ -24,13 +25,21 @@ const winningCombinations = [
 ];
 
 const startGame = () => {
+  isCircleTurn = false;
+
   for (const cell of cellElements) {
+    // Removendo classes adicionadas do ultimo jogo
+    cell.classList.remove("circle");
+    cell.classList.remove("x");
+
+    cell.removeEventListener("click", handleClick);
     cell.addEventListener("click", handleClick, { once: true }); // once -> evento de click unico
   }
 
-  isCircleTurn = false;
+  setBoardHoverClass();
 
-  board.classList.add("x");
+  // Removendo tela de Winner
+  winningMessage.classList.remove("show-winning-message");
 };
 
 const endGame = (isDraw) => {
@@ -45,12 +54,21 @@ const endGame = (isDraw) => {
   winningMessage.classList.add("show-winning-message");
 };
 
-// ?????????????????????????
+// Verifica se o jogador atual ganhou
 const checkForWin = (currentPlayer) => {
+  // some verifica se há pelo menos uma ocorrência
   return winningCombinations.some((combination) => {
+    // Para cada combinação, usar every para verificar se todas as celulas dessa combinação estão ocupadas pelo jogador atual
     return combination.every((index) => {
       return cellElements[index].classList.contains(currentPlayer);
     });
+  });
+};
+
+const checkForDraw = () => {
+  // Checando se todas as celulas possuem classe x ou circle
+  return [...cellElements].every((cell) => {
+    return cell.classList.contains("x") || cell.classList.contains("circle");
   });
 };
 
@@ -58,9 +76,7 @@ const placeMark = (cell, classToAdd) => {
   cell.classList.add(classToAdd);
 };
 
-const swapTurns = () => {
-  isCircleTurn = !isCircleTurn;
-
+const setBoardHoverClass = () => {
   board.classList.remove("circle");
   board.classList.remove("x");
 
@@ -71,21 +87,29 @@ const swapTurns = () => {
   }
 };
 
+const swapTurns = () => {
+  isCircleTurn = !isCircleTurn;
+  setBoardHoverClass();
+};
+
 const handleClick = (e) => {
   // Colocar a marca (X ou O)
   const cell = e.target;
   const classToAdd = isCircleTurn ? "circle" : "x";
 
   placeMark(cell, classToAdd);
-  // Checar por vitória
-  // Verificar por empate
-  const isWin = checkForWin(classToAdd);
+
+  const isWin = checkForWin(classToAdd); // Checar por vitória
+  const isDraw = checkForDraw(); // Checar por empate
+
   if (isWin) {
     endGame(false);
+  } else if (isDraw) {
+    endGame(true);
+  } else {
+    swapTurns(); // Mudar símbolo
   }
-
-  // Mudar símbolo
-  swapTurns();
 };
 
 startGame();
+restartButton.addEventListener("click", startGame);
